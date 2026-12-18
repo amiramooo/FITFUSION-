@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
           password: document.getElementById("loginPassword").value
         });
 
-        window.location.href = "index.html";
+        window.location.href = "dashboard.html";
 
       }
 

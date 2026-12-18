@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FitFusion | Calorie Tracker</title>
+
+    <link rel="stylesheet" href="style.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <!-- Header -->
+    <header class="header">
+      <div class="container nav-container">
+        <a href="index.html" class="logo">FitFusion</a>
+
+        <nav class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="planner.html">Planner</a>
+          <a href="results.html">Results</a>
+          <a href="tracker.html" class="active">Tracker</a>
+        </nav>
+
+        <button id="logoutButton" type="button" class="btn btn-ghost">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container">
+          <h1 class="hero-title">Daily Calorie Tracker</h1>
+
+          <p class="hero-subtitle">
+            Track your daily food intake, monitor calories and stay on top of
+            your fitness goals.
+          </p>
+        </div>
+      </section>
+
+      <!-- Tracker -->
+      <section class="section" id="tracker">
+        <div class="container">
+          <h2 class="section-title">Your Daily Progress</h2>
+
+          <p class="section-sub">
+            Record your meals and monitor your daily calorie consumption.
+          </p>
+
+          <!-- Calorie Summary -->
+          <div class="grid grid-3">
+            <div class="card">
+              <h3>Calories Consumed</h3>
+              <p id="consumed" class="stat-value">0</p>
+              <span>kcal</span>
+            </div>
+
+            <div class="card">
+              <h3>Daily Target</h3>
+              <p id="trackerTarget" class="stat-value">—</p>
+              <span>kcal</span>
+            </div>
+
+            <div class="card">
+              <h3>Remaining Calories</h3>
+              <p id="remaining" class="stat-value">—</p>
+              <span>kcal</span>
+            </div>
+          </div>
+
+          <!-- Progress -->
+          <div class="card">
+            <h3>Daily Calorie Progress</h3>
+
+            <div class="progress-track">
+              <div id="progressBar" class="progress-bar"></div>
+            </div>
+          </div>
+
+          <!-- Add Food -->
+          <div class="card">
+            <h2>Add Food</h2>
+
+            <form id="trackerForm" class="form-grid">
+              <div class="field">
+                <label for="foodName">Food Name</label>
+                <input
+                  type="text"
+                  id="foodName"
+                  placeholder="e.g. Chicken Rice"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="foodKcal">Calories (kcal)</label>
+                <input
+                  type="number"
+                  id="foodKcal"
+                  min="1"
+                  placeholder="e.g. 450"
+                  required
+                />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Add Food</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Food List -->
+          <div class="card">
+            <div class="section-heading">
+              <h2>Today's Food Log</h2>
+
+              <button type="button" id="clearTracker" class="btn btn-ghost">
+                Clear All
+              </button>
+            </div>
+
+            <ul id="foodList" class="food-list">
+              <li>No items logged yet.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <p>© 2026 FitFusion. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="tracker.js" defer></script>
+    <script src="auth.js" defer></script>
+  </body>
+</html>

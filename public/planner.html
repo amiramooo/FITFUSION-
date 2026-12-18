@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FitFusion | fitness planner</title>
+
+    <link rel="stylesheet" href="style.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="conatiner header-inner">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">FF</span>
+          <span class="brand-name">FitFusion</span>
+        </a>
+
+        <nav class="nav">
+          <a href="index.html">Home</a>
+          <a href="planner.html">Planner</a>
+          <a href="results.html">Results</a>
+          <a href="tracker.html">Tracker</a>
+          <button id="logoutButton" type="button">Logout</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- Page Introduction -->
+      <section class="hero">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">Personal fitness planner</p>
+
+            <h1>
+              Build your
+              <span class="accent">fitness plan.</span>
+            </h1>
+
+            <p class="lead">
+              Enter your body details and fitness preferences to calculate your
+              personalized fitness targets.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Planner Form -->
+      <section id="planner" class="section">
+        <div class="container">
+          <h2 class="section-title">Tell us about yourself</h2>
+
+          <p class="section-sub">
+            Enter your details to generate your personalized fitness plan.
+          </p>
+
+          <form id="plannerForm" class="card form-card" novalidate>
+            <div class="form-grid">
+              <!-- Age -->
+              <div class="field">
+                <label for="age">Age</label>
+                <input
+                  type="number"
+                  id="age"
+                  name="age"
+                  min="13"
+                  max="100"
+                  placeholder="e.g. 22"
+                  required
+                />
+              </div>
+
+              <!-- Gender -->
+              <div class="field">
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender" required>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+
+              <!-- Height -->
+              <div class="field">
+                <label for="height">Height (cm)</label>
+                <input
+                  type="number"
+                  id="height"
+                  name="height"
+                  min="50"
+                  max="250"
+                  step="0.1"
+                  placeholder="e.g. 175"
+                  required
+                />
+              </div>
+
+              <!-- Weight -->
+              <div class="field">
+                <label for="weight">Weight (kg)</label>
+                <input
+                  type="number"
+                  id="weight"
+                  name="weight"
+                  min="25"
+                  max="300"
+                  step="0.1"
+                  placeholder="e.g. 63"
+                  required
+                />
+              </div>
+
+              <!-- Activity -->
+              <div class="field">
+                <label for="activity">Activity Level</label>
+                <select id="activity" name="activity" required>
+                  <option value="1.2">Sedentary</option>
+                  <option value="1.375">Lightly Active</option>
+                  <option value="1.55" selected>Moderately Active</option>
+                  <option value="1.725">Very Active</option>
+                  <option value="1.9">Extremely Active</option>
+                </select>
+              </div>
+
+              <!-- Goal -->
+              <div class="field">
+                <label for="goal">Fitness Goal</label>
+                <select id="goal" name="goal" required>
+                  <option value="cut">Fat Loss</option>
+                  <option value="maintain">Maintain Weight</option>
+                  <option value="bulk">Muscle Gain</option>
+                </select>
+              </div>
+
+              <!-- Diet -->
+              <div class="field">
+                <label for="diet">Diet Preference</label>
+                <select id="diet" name="diet" required>
+                  <option value="veg">Vegetarian</option>
+                  <option value="nonveg" selected>Non-Vegetarian</option>
+                </select>
+              </div>
+
+              <!-- Budget -->
+              <div class="field">
+                <label for="budget">Daily Food Budget</label>
+                <select id="budget" name="budget" required>
+                  <option value="low">Low</option>
+                  <option value="mid" selected>Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+
+              <!-- Workout Days -->
+              <div class="field">
+                <label for="days">Workout Days Per Week</label>
+                <input
+                  type="number"
+                  id="days"
+                  name="days"
+                  min="1"
+                  max="7"
+                  value="4"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                Generate My Plan
+              </button>
+
+              <button type="reset" class="btn btn-ghost">Reset</button>
+            </div>
+          </form>
+          <p
+            id="formMessage"
+            class="section-sub"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>Built with care for FitFusion.</p>
+      </div>
+    </footer>
+
+    <!-- Existing authentication script -->
+    <script src="planner.js" defer></script>
+    <script src="auth.js" defer></script>
+  </body>
+</html>

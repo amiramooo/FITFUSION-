@@ -1,6 +1,9 @@
 
 require('dotenv').config();
 
+if(!process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is missing from .env');
+}
 
 const express = require('express');
 
@@ -24,7 +27,8 @@ app.use(session({
     store: new pgSession({
         pool: pool,
         tableName: 'session',
-        createTableIfMissing: true
+        createTableIfMissing: true,
+        pruneSessionInterval: 60 * 15
     }),
     name: 'fitfusion.sid',
     secret: process.env.SESSION_SECRET,
@@ -59,13 +63,6 @@ function requireLogin(req, res, next){
     next();
 }
 
-app.get(['/', '/index.html'], requirePageLogin, (req, res) => {
-    res.sendFile(path.join(__dirname, 'public',  'index.html'));
-});
-
-app.use(express.static(path.join(__dirname, 'public'),{
-    index: false
-}));
 
 // Test backend API
 //app.get('/api/test', (req, res) => {
@@ -74,55 +71,116 @@ app.use(express.static(path.join(__dirname, 'public'),{
     //});
 //});
 
-let users = [
-    {
 
+function validateProfileInput(req, res, next) {
+    const body = req.body;
 
-        
-    "id": 1,
-    "age": 21,
-    "gender": "male",
-    "height": 175,
-    "weight": 70,
-    "activity": "moderate",
-    "goal": "gain",
-    "diet": "non-vegetarian",
-    "budget": "medium",
-    "workoutDays": 4
-},
-{
-    "id":2,
-    "age": 22,
-    "gender": "male",
-    "height": 174,
-    "weight": 64,
-    "activity": "moderate",
-    "goal": "gain",
-    "diet": "non-vegetarian",
-    "budget": "low",
-    "workoutDays": 6
-},
-{
-    "id":3,
-    "age": 26,
-    "gender": "female",
-    "height": 164,
-    "weight": 70,
-    "activity": "moderate",
-    "goal": "lose",
-    "diet": "vegetarian",
-    "budget": "medium",
-    "workoutDays": 5
-},
+    if(!body || typeof body !== 'object' || Array.isArray(body)) {
+        return res.status(400).json({
+            message: 'Invalid request body.'
+        });
+    }
+    const numericRules = {
+        age: [13, 100],
+        height: [50, 250],
+        weight: [25, 300],
+        activity: [1, 3],
+        workoutDays: [0, 7],
+    };
 
-];
+    for (const [field, [min, max]] of Object.entries(numericRules)) {
+        const value = body[field];
+
+        if(
+            value === undefined ||
+            value === null ||
+            value === '' ||
+            !Number.isFinite(Number(value))
+        ) {
+            return res.status(400).json({
+                message: `Invalid ${field}.`
+            });
+        }
+        const number = Number(value);
+
+        if (number < min || number >max){
+            return res.status(400).json({
+                message: `${field} must be between ${min} and ${max}.`
+            });
+        }
+
+        if (field === 'age' || field === 'workoutDays') {
+            if(!Number.isInteger(number)) {
+                return res.status(400).json({
+                    message: `${field} must be a whole number.`
+                });
+            }
+        }
+        body[field] = number;
+    }
+    const textFields = ['gender', 'goal', 'diet', 'budget'];
+
+    for (const field of textFields) {
+        if(
+            typeof body[field] !== 'string' ||
+            !body[field].trim() ||
+            body[field].trim().length > 100
+                ) {
+                    return res.status(400).json({
+                        message: `Invalid ${field}.`
+                    });
+                }
+                body[field] = body[field].trim();
+        }
+        next();
+    }
+    
+function validateFitnessPlanInput(req, res, next) {
+    const fields = [
+        'bmi',
+        'bmr',
+        'tdee',
+        'targetCalories',
+        'protein',
+        'carbs',
+        'fat'
+    ];
+
+    for (const field of fields) {
+        const value = req.body?.[field];
+
+        if(
+            value === undefined ||
+            value === null ||
+            value === '' ||
+            !Number.isFinite(Number(value)) ||
+            Number(value) < 0
+        ) {
+            return res.status(400).json({
+                message: `Invalid ${field}.`
+            });
+        }
+        req.body[field] = Number(value);
+    }
+    next();
+}
+
+app.get("/", requirePageLogin, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get(['/', '/index.html'], requirePageLogin, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public',  'index.html'));
+});
+
+app.use(express.static(path.join(__dirname, 'public'),{
+    index: false
+}));
 
 
 app.get('/api/users',requireLogin, async (req, res) => {
     try {
        
-            
-
 
         const result = await pool.query('SELECT * FROM users WHERE account_id = $1',
             [req.session.userId]
@@ -132,14 +190,54 @@ app.get('/api/users',requireLogin, async (req, res) => {
     catch(error) {
         console.error('Error fetching users:', error);
         res.status(500).json({
-            message: 'Database error',
-            error: error.message
+            message: 'Database error'
         });
     }
 });
 
 
+app.get('/api/users/me', requireLogin, async (req, res) => {
+    try {
+        const accountId = req.session.userId;
 
+        const result = await pool.query(
+            `SELECT
+                id,
+                account_id,
+                age,
+                gender,
+                height,
+                weight,
+                activity,
+                goal,
+                diet,
+                budget,
+                workout_days,
+                created_at
+            FROM users
+            WHERE account_id = $1`,
+            [accountId]
+        );
+        if (result.rows.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Fitness profile not found. please create your profile.'
+            });
+        }
+        res.status(200).json({
+            success: true,
+            profile: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error('Error fetching profile :', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Internal server error'
+        });
+    }
+});
 
 app.get('/api/users/:id' , requireLogin , async (req , res) => {
     try{
@@ -171,7 +269,7 @@ catch (error) {
 }
 });
 
-app.post('/api/users', requireLogin, async (req, res) => {
+app.post('/api/users', requireLogin, validateProfileInput, async (req, res) => {
     try{
         
     const  {
@@ -228,7 +326,7 @@ app.get('/api/users/:id/full-plan', requireLogin, async (req, res) => {
 
         if(!Number.isInteger(id) || id<= 0) {
             return res.status(400).json({
-                message: 'Inavlid user ID'
+                message: 'Invalid user ID'
             });
         }
         
@@ -278,9 +376,70 @@ app.get('/api/users/:id/full-plan', requireLogin, async (req, res) => {
         });
     }
 });
+app.put('/api/users/me', requireLogin, validateProfileInput, async (req, res) => {
+    try {
+        const {
+            age,
+            gender,
+            height,
+            weight,
+            activity,
+            goal,
+            diet,
+            budget,
+            workoutDays
+        }= req.body;
 
+        const accountId = req.session.userId;
+
+        const result = await pool.query(
+            `UPDATE users
+            SET age = $1,
+                gender= $2,
+                height= $3,
+                weight = $4,
+                activity = $5,
+                goal= $6,
+                diet =$7,
+                budget= $8,
+                workout_days =$9
+            WHERE account_id =$10
+            RETURNING *`,
+            [
+                age,
+                gender,
+                height,
+                weight,
+                activity,
+                goal,
+                diet,
+                budget,
+                workoutDays,
+                accountId
+            ]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fitness profile not found.'
+            });
+        }
+        res.status(200).json({
+            success: true,
+            profile: result.rows[0]
+        });
+    } catch (error) {
+        console.error('Error upadting profile:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Database error'
+        });
+    }
+});
   
-app.put('/api/users/:id', requireLogin, async (req, res) => {
+app.put('/api/users/:id', requireLogin, validateProfileInput, async (req, res) => {
     try {
 
     const id = Number(req.params.id);
@@ -383,7 +542,7 @@ catch (error) {
 }
 });
 
-app.post('/api/fitness-plans', requireLogin, async (req, res) => {
+app.post('/api/fitness-plans', requireLogin, validateFitnessPlanInput, async (req, res) => {
     try{
         const {
             userId,
@@ -399,7 +558,7 @@ app.post('/api/fitness-plans', requireLogin, async (req, res) => {
 
          if(!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({
-                message: 'Inavlid fitness profile ID'
+                message: 'Invalid fitness profile ID'
             });
          }
         console.log("running fitness plan INSERT...");
@@ -448,9 +607,9 @@ app.post('/api/fitness-plans', requireLogin, async (req, res) => {
 app.get('/api/fitness-plans/:userId', requireLogin, async (req, res) => {
     try {
         const userId = Number(req.params.userId);
-        if(!Number.isInteger(userId) || id <= 0) {
+        if(!Number.isInteger(userId) || userId <= 0) {
             return res.status(400).json({
-                message: 'Inavlid fitness profile ID'
+                message: 'Invalid fitness profile ID'
             });
         }
 
@@ -488,8 +647,8 @@ app.get('/api/stats/goals', requireLogin, async (req, res) => {
                 ROUND(AVG(weight), 2) AS average_weight,
                 ROUND(AVG(activity), 2) AS average_activity
             FROM users
-            GROUP BY goal
             WHERE account_id = $1
+            GROUP BY goal
             ORDER BY total_users DESC`,
             [req.session.userId]
         );
@@ -510,15 +669,20 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT
-             count(DISTINCT u.id) AS total_users,
+             count(*) AS total_users,
              ROUND(AVG(u.weight), 2) AS average_weight,
              MAX(u.weight) AS highest_weight,
              MIN(u.weight) AS lowest_weight,
-             ROUND(AVG(fp.bmi), 2) AS average_bmi,
-             ROUND(AVG(fp.target_calories), 2) AS average_target_calories
+             ROUND(AVG(latest.bmi), 2) AS average_bmi,
+             ROUND(AVG(latest.target_calories), 2) AS average_target_calories
             FROM users u
-            LEFT JOIN fitness_plans fp
-            ON u.id = fp.user_id
+            LEFT JOIN LATERAL (
+                SELECT , bmi, target_calories
+                FROM fitness_plans
+                WHERE user_id = u.id
+                ORDER BY created_at DESC
+                LIMIT 1
+        ) latest ON true
             WHERE u.account_id = $1`,
         [req.session.userId]
         );
@@ -533,7 +697,7 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
     }
 });   
 
- app.post('/api/create-user-plan', requireLogin, async (req, res) => {
+ app.post('/api/create-user-plan', requireLogin, validateProfileInput, validateFitnessPlanInput, async (req, res) => {
     let client;
     let transactionStarted = false;
     try {
@@ -560,7 +724,7 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
         } = req.body;
 
 
-         const client = await pool.connect();
+         client = await pool.connect();
          await client.query('BEGIN');
          transactionStarted = true;
 
@@ -568,6 +732,19 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
             `INSERT INTO users
             (account_id, age, gender, height, weight, activity, goal, diet, budget, workout_days)
             VALUES ($1, $2, $3, $4, $5, $6,$7, $8, $9, $10)
+
+            ON CONFLICT (account_id) WHERE account_id IS NOT NULL
+            DO UPDATE SET
+                 age = EXCLUDED.age,
+                 gender = EXCLUDED.gender,
+                 height = EXCLUDED.height,
+                 weight = EXCLUDED.weight,
+                 activity = EXCLUDED.activity,
+                 goal = EXCLUDED.goal,
+                 diet = EXCLUDED.diet,
+                 budget = EXCLUDED.budget,
+                 workout_days = EXCLUDED.workout_days
+
             RETURNING *`,
             [
                 req.session.userId,
@@ -603,7 +780,7 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
         );
 
         await client.query('COMMIT');
-
+        transactionStarted = false;
         res.status(201).json({
             message: 'Fitness profile and plan created successfully',
             user: user,
@@ -638,6 +815,41 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
         
     }
 });
+
+
+
+app.get('/api/my-fitness-plan', requireLogin, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT
+            row_to_json(u) AS "user",
+            row_to_json(fp)  AS "fitnessPlan"
+            FROM users u
+            JOIN fitness_plans fp
+            ON fp.user_id = u.id
+            WHERE u.account_id =$1
+            ORDER BY fp.created_at DESC, fp.id DESC
+            LIMIT 1`,
+            [req.session.userId]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: 'NO fitness plan found. please generate your plan first.'
+            });
+        }
+        res.json({
+            success: true,
+            user: result.rows[0].user,
+            fitnessPlan: result.rows[0].fitnessPlan
+        });
+    } catch (error) {
+        console.error('Error fetching fitness plan:', error);
+
+        res.status(500).json({
+            message: "unable to fetch fitness plan."
+        });
+    }
+});
  
 
 
@@ -649,6 +861,7 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
                 u.goal,
                 fp.bmi,
                 CASE
+                WHEN fp.bmi IS NULL THEN 'no plan'
                 WHEN fp.bmi < 18.5 THEN 'underweight'
                 WHEN fp.bmi < 25 THEN 'normal'
                 WHEN fp.bmi < 30 THEN 'overweight'
@@ -866,6 +1079,14 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
 
  //logout
  app.post('/api/auth/logout', (req, res) => {
+
+    if(!req.session) {
+        res.clearCookie('fitfusion.sid', { path: '/'});
+        return res.json({
+            message: 'Logged out successfully.'
+        });
+    }
+
     req.session.destroy((error) => {
         if(error) {
             console.error('Logout error:', error);
@@ -887,7 +1108,350 @@ app.get('/api/stats/overview', requireLogin, async (req, res) => {
     });
  });
 
+async function getFitnessUserId(accountId) {
+    const result = await pool.query(
+        'SELECT id FROM users WHERE account_id = $1',
+        [accountId]
+    );
 
+    return result.rows[0]?.id || null;
+}
+
+const todayFilter = `
+logged_at >= (
+date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata')
+AT TIME ZONE 'Asia/Kolkata'
+)
+AND logged_at < (
+(date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata')
++INTERVAL '1 day')
+AT TIME ZONE 'Asia/Kolkata'
+)
+`;
+
+app.post('/api/food-logs', requireLogin, async (req, res) => {
+    try {
+        const { food_name, calories} = req.body;
+
+        const name = typeof food_name === 'string'
+        ? food_name.trim()
+        : '';
+
+        const kcal = Number(calories);
+
+        if(
+            !name || 
+            name.length > 150 ||
+            calories === '' ||
+            calories === null ||
+            calories === undefined ||
+            !Number.isFinite(kcal) ||
+            kcal <= 0
+        ) {
+        return res.status(400).json({
+            success: false,
+            message: "please provide a valid food name and calories."
+        });
+        }
+
+        const userId = await getFitnessUserId(req.session.userId);
+
+        if (!userId) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fitness profile not found'
+            });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO food_logs
+            (user_id, food_name, calories)
+            VALUES ($1, $2, $3)
+            RETURNING *`,
+            [userId, name, kcal]
+
+        );
+        res.status(201).json({
+            success: true,
+            message: 'FOOD added successfully.',
+            food: result.rows[0]
+        });
+    } catch (error) {
+        console.error('Error adding food:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to add food.'
+        });
+    }
+});
+
+app.get('/api/food-logs', requireLogin, async (req, res) => {
+    try {
+        const userId = await getFitnessUserId(req.session.userId);
+     
+         if (!userId) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fitness profile not found.'
+            });
+         }
+
+         const result = await pool.query(
+            `SELECT id, food_name, calories, logged_at
+            FROM food_logs
+            WHERE user_id =$1
+            AND ${todayFilter}
+            ORDER BY logged_at DESC`,
+            [userId]
+         );
+
+         const consumed = result.rows.reduce(
+            (sum, item) => sum + Number(item.calories),
+            0
+         );
+         res.json({
+            success: true,
+            foods: result.rows,
+            totalCalories: consumed
+         });
+    } catch (error) {
+        console.error('Error fetching food logs:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to fetch food logs.'
+        });
+    }
+});
+
+app.delete('/api/food-logs/:id', requireLogin, async (req, res) => {
+    try {
+        const foodId = Number(req.params.id);
+
+        if(!Number.isSafeInteger(foodId) || foodId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid food ID.'
+            });
+        }
+        const userId = await getFitnessUserId(req.session.userId);
+
+        if(!userId) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fitness profile not found.'
+            });
+        }
+        const result = await pool.query(
+            `DELETE FROM food_logs
+            WHERE id =$1 AND user_id =$2
+            RETURNING id`,
+            [foodId, userId]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Food entry not found.'
+            });
+        }
+        res.json({
+            success: true,
+            message: 'Food removed successfully.'
+        });
+    } catch (error) {
+        console.error('Error deleting food:', error);
+        
+        res.status(500).json({
+            success: false,
+            message: 'Unable to delete food.'
+        });
+    }
+});
+
+
+app.delete('/api/food-logs', requireLogin, async (req, res) => {
+    try {
+        const userId = await getFitnessUserId(req.session.userId);
+
+        if (!userId) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fitness profile not found.'
+            });
+        }
+
+        const result = await pool.query(
+            `DELETE FROM food_logs
+             WHERE user_id = $1
+             AND ${todayFilter}`,
+            [userId]
+        );
+
+        res.json({
+            success: true,
+            message: 'Today’s food log cleared successfully.',
+            deletedCount: result.rowCount
+        });
+
+    } catch (error) {
+        console.error('Error clearing food log:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to clear food log.'
+        });
+    }
+});
+
+app.get('/api/test-route', (req, res) => {
+    res.json({
+        success: true,
+        message: 'Express API is working!'
+    });
+});
+
+app.get('/api/dashboard/weekly-calories', requireLogin, async (req, res) => {
+    try {
+        const userId = await getFitnessUserId(req.session.userId);
+
+        if (!userId) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fitness profile not found.'
+            });
+        }
+
+        const result = await pool.query(
+            `SELECT
+         (logged_at AT TIME ZONE 'Asia/Kolkata')::date AS log_date,
+         SUM(calories) AS total_calories
+       FROM food_logs
+       WHERE user_id = $1
+         AND (logged_at AT TIME ZONE 'Asia/Kolkata')::date
+             BETWEEN
+               ((NOW() AT TIME ZONE 'Asia/Kolkata')::date - 6)
+               AND
+               (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+       GROUP BY (logged_at AT TIME ZONE 'Asia/Kolkata')::date
+       ORDER BY log_date ASC`,
+                 [userId]
+        );
+
+        res.json({
+            success: true,
+            weeklyCalories: result.rows
+        });
+
+    } catch (error) {
+        console.error('Weekly calorie error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to fetch weekly calorie data.'
+        });
+    }
+});
+
+app.get('/api/dashboard/weekly-workouts', requireLogin, async (req, res) => {
+    try {
+        const userId = await getFitnessUserId(req.session.userId);
+
+        const result = await pool.query(
+            `SELECT 
+            (completed_at AT TIME ZONE 'Asia/Kolkata')::date AS log_date,
+            COUNT(*) AS total_workouts
+            FROM workout_logs
+            WHERE user_id = $1
+            AND (completed_at AT TIME ZONE 'Asia/Kolkata')::date
+                BETWEEN 
+                ((now() AT TIME ZONE 'Asia/Kolkata')::date - 6)
+                AND
+                (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+            GROUP BY (completed_at AT TIME ZONE 'Asia/Kolkata')::date
+            ORDER BY log_date ASC`,
+            [userId]
+        );
+
+        res.json({
+            success: true,
+            data: result.rows
+        });
+    } catch (error) {
+        console.error('Weekly workout error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to fetch weekly workourt data.'
+        });
+    }
+});
+
+app.post('/api/workout-logs', requireLogin, async (req, res) => {
+    try {
+        const workoutName = req.body.workout_name?.trim();
+
+        if (!workoutName) {
+            return res.status(400).json({
+                success: false,
+
+                message: 'Please eneter a workout name.'
+            });
+        }
+
+        if (workoutName.length > 150) {
+            return res.status(400).json({
+                success: false,
+                message: 'Workout name cannot exceed 150 charachters.'
+            });
+        }
+
+        const userId = await getFitnessUserId(req.session.userId);
+
+        const result = await pool.query(
+            `INSERT INTO workout_logs (user_id, workout_name)
+            VALUES ($!, $2)
+            RETURNING id, workout_name, completed_at`,
+            [userId, workoutName]
+        );
+
+        res.status(201).json({
+            success: true,
+            message: 'Workout Saved Successfully!',
+            workout: result.rows[0]
+        });
+    } catch (error) {
+        console.error('Workout logging error:', error);
+    }
+})
+
+app.get('/api/dashboard/weight-progress', requireLogin, async (req, res) => {
+    try {
+        const userId = await getFitnessUserId(req.session.userId);
+
+        const result = await pool.query(
+            `SELECT 
+              weight,
+              recorded_at
+            FROM weight_logs
+            WHERE user_id = $1
+            ORDER BY recorded_at DESC
+            LIMIT 30`,
+            [userId]
+        );
+
+        res.json({
+            success: true,
+            data: result.rows.reverse()
+        });
+    }
+    catch (error) {
+        console.error('Weight progress error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to fetch weight progress.'
+        });
+    }
+});
 
 app.listen(port, () => {
     console.log(`FITFUSION is  running on http://localhost:${port}`);

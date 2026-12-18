@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>FitFusion | Your Results</title>
+
+    <link rel="stylesheet" href="style.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">FF</span>
+          <span class="brand-name">FitFusion</span>
+        </a>
+
+        <nav class="nav">
+          <a href="index.html">Home</a>
+          <a href="planner.html">Planner</a>
+          <a href="results.html">Results</a>
+          <a href="tracker.html">Tracker</a>
+          <button id="logoutButton" type="button">Logout</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">Your fitness journey</p>
+
+            <h1>
+              Your personalized
+              <span class="accent">results.</span>
+            </h1>
+
+            <p class="lead">
+              Review your fitness metrics, nutrition targets, recommended meals
+              and weekly workout schedule.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fitness Metrics -->
+      <section id="results" class="section">
+        <div class="container">
+          <h2 class="section-title">Your Fitness Overview</h2>
+
+          <p id="resultsMessage">Loading your saved fitness results...</p>
+
+           <div class="results-grid">
+        <!-- Metrics -->
+        <div class="card metrics-card">
+          <h3>Body metrics</h3>
+          <ul class="metrics-list">
+            <li><span>BMI</span><strong id="bmi" data-testid="metric-bmi">—</strong></li>
+            <li><span>BMI class</span><strong id="bmiClass" data-testid="metric-bmi-class">—</strong></li>
+            <li><span>BMR</span><strong id="bmr" data-testid="metric-bmr">—</strong></li>
+            <li><span>TDEE</span><strong id="tdee" data-testid="metric-tdee">—</strong></li>
+            <li><span>Target calories</span><strong id="target" data-testid="metric-target">—</strong></li>
+          </ul>
+        </div>
+
+         
+
+                <!-- Macros + Chart -->
+        <div class="card macros-card">
+          <h3>Daily macros</h3>
+          <div class="macros-inner">
+            <div class="chart-wrap">
+              <canvas id="macroChart" data-testid="macro-chart"></canvas>
+            </div>
+            <ul class="macros-list">
+              <li class="macro-p"><span class="dot"></span><span>Protein</span><strong id="mProtein">—</strong></li>
+              <li class="macro-c"><span class="dot"></span><span>Carbs</span><strong id="mCarbs">—</strong></li>
+              <li class="macro-f"><span class="dot"></span><span>Fat</span><strong id="mFat">—</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+                 
+      
+<div class="chart-container">
+    <h3>Daily Calorie Comparison</h3>
+    <canvas id="calorieChart"></canvas>
+</div>
+
+                      </div>
+
+                      <h2 class="section-title">Your Profile</h2>
+
+                      <div class="card">
+                        <p>Age: <span id="profileAge">-</span></p>
+                        <p>Gender: <span id="profileGender">-</span></p>
+                        <p>Height: <span id="profileHeight">-</span></p>
+                        <p>Weight: <span id="profileWeight">-</span></p>
+                        <p>Goal: <span id="profileGoal">-</span></p>
+                        <p>Diet: <span id="profileDiet">-</span></p>
+                        <p>Budget: <span id="profileBudget">-</span></p>
+                        <p>Activity: <span id="profileActivity">-</span></p>
+                        <p>
+                          Workout Days: <span id="profileWorkoutDays">-</span>
+                        </p>
+                      </div>
+                      
+                     
+<section class="daily-meal-section">
+  <h2>Your Personalized Daily Meal Plan</h2>
+  <p>Meals selected according to your calorie and macro targets.</p>
+
+  <div id="dailyMealSummary" class="daily-meal-summary"></div>
+
+  <div id="dailyMealCards" class="daily-meal-cards"></div>
+
+  <div id="dailyMealTargets" class="daily-meal-targets"></div>
+</section>
+ 
+        <div class="card meals-card">
+        <div class="meals-header">
+          <h3>Meal ideas</h3>
+          <div class="tabs" role="tablist" data-testid="meal-tabs">
+            <button class="tab active" data-tab="breakfast" role="tab" data-testid="tab-breakfast">Breakfast</button>
+            <button class="tab" data-tab="lunch" role="tab" data-testid="tab-lunch">Lunch</button>
+            <button class="tab" data-tab="dinner" role="tab" data-testid="tab-dinner">Dinner</button>
+            <button class="tab" data-tab="snacks" role="tab" data-testid="tab-snacks">Snacks</button>
+          </div>
+        </div>
+        <div id="mealsPanel" class="meals-panel" data-testid="meals-panel"></div>
+      </div>
+
+                      <!-- Workout Plan -->
+                     <div class="card workout-card">
+        <h3>7-day workout plan</h3>
+        <div id="workoutGrid" class="workout-grid" data-testid="workout-grid"></div>
+      </div>
+    </div>
+  </section>
+
+                      <div class="form-actions">
+                        <a href="planner.html" class="btn btn-primary">
+                          Update My Plan
+                        </a>
+                      </div>
+                    </div>
+                  </section>
+                </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="results.js" defer></script>
+    <script src="auth.js" defer></script>
+  </body>
+</html>

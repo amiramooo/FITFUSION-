@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FitFusion | Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+
+  <body>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-icon">FF</span>
+          <h2>FitFusion</h2>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="dashboard.html" class="nav-link active">
+            <span>▦</span> Dashboard
+          </a>
+
+          <a href="planner.html" class="nav-link">
+            <span>✎</span> My Planner
+          </a>
+
+          <a href="results.html" class="nav-link">
+            <span>▤</span> My Results
+          </a>
+
+          <a href="tracker.html" class="nav-link">
+            <span>◉</span> Food Tracker
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <button id="logoutButton" class="logout-btn">↪ Logout</button>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Header -->
+        <header class="top-header">
+          <div>
+            <h1>Dashboard</h1>
+            <p>Your personal fitness overview</p>
+          </div>
+
+          <div class="profile">
+            <div class="profile-avatar" id="userAvatar">U</div>
+            <div>
+              <h4 id="userName">Loading...</h4>
+              <p id="userEmail">FitFusion Member</p>
+            </div>
+          </div>
+        </header>
+
+        <!-- Welcome -->
+        <section class="welcome-section">
+          <div>
+            <p class="welcome-label">WELCOME BACK</p>
+            <h2>Hello, <span id="welcomeName">there</span>! 👋</h2>
+            <p>Stay consistent. Your fitness journey continues today.</p>
+          </div>
+
+          <a href="planner.html" class="primary-btn"> View My Planner → </a>
+        </section>
+
+        <!-- Statistics -->
+        <section class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">⚖</div>
+            <p>Current Weight</p>
+            <h2 id="currentWeight">--</h2>
+            <span>kg</span>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon purple">♥</div>
+            <p>BMI</p>
+            <h2 id="bmiValue">--</h2>
+            <span id="bmiClass">Body Mass Index</span>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon orange">🔥</div>
+            <p>Daily Calorie Goal</p>
+            <h2 id="calorieTarget">--</h2>
+            <span>kcal</span>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green">🥩</div>
+            <p>Protein Target</p>
+            <h2 id="proteinTarget">--</h2>
+            <span>grams / day</span>
+          </div>
+        </section>
+
+        <section class="charts-section">
+          <div class="section-heading">
+            <h2>Fitness Analytics</h2>
+            <p>Track your fitness progress and daily activity.</p>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>Daily Calorie Consumption</h3>
+              <canvas id="calorieChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+              <h3>Weekly Workout Activity</h3>
+              <canvas id="workoutChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+              <h3>Weight Progress</h3>
+              <canvas id="weightChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Progress Section -->
+        <section class="content-grid">
+          <div class="dashboard-card calorie-card">
+            <div class="card-heading">
+              <div>
+                <h3>Today's Calories</h3>
+                <p>Your daily nutrition progress</p>
+              </div>
+              <span class="card-icon">🔥</span>
+            </div>
+
+            <div class="calorie-numbers">
+              <h2 id="caloriesConsumed">0</h2>
+              <span>/ <span id="caloriesGoal">--</span> kcal</span>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="calorieProgress"></div>
+            </div>
+
+            <p id="calorieMessage">Loading calorie information...</p>
+
+            <a href="tracker.html" class="secondary-link">
+              Open Food Tracker →
+            </a>
+          </div>
+
+          <div class="dashboard-card plan-card">
+            <div class="card-heading">
+              <div>
+                <h3>Your Fitness Plan</h3>
+                <p>Current fitness information</p>
+              </div>
+              <span class="card-icon">🎯</span>
+            </div>
+
+            <div class="plan-details">
+              <div>
+                <span>Fitness Goal</span>
+                <strong id="fitnessGoal">--</strong>
+              </div>
+
+              <div>
+                <span>Daily Maintenance Calories</span>
+                <strong id="tdeeValue">--</strong>
+              </div>
+
+              <div>
+                <span>Workout Days</span>
+                <strong id="workoutDays">--</strong>
+              </div>
+            </div>
+
+            <a href="results.html" class="secondary-link">
+              View Full Results →
+            </a>
+          </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="quick-section">
+          <div class="section-heading">
+            <h2>Quick Actions</h2>
+            <p>Manage your fitness journey</p>
+          </div>
+
+          <div class="quick-grid">
+            <a href="planner.html" class="quick-card">
+              <span>📝</span>
+              <h3>Update Planner</h3>
+              <p>Update your fitness profile and goals.</p>
+            </a>
+
+            <a href="results.html" class="quick-card">
+              <span>📊</span>
+              <h3>View Results</h3>
+              <p>Check your diet and workout plan.</p>
+            </a>
+
+            <a href="tracker.html" class="quick-card">
+              <span>🍎</span>
+              <h3>Track Nutrition</h3>
+              <p>Record your daily food consumption.</p>
+            </a>
+          </div>
+        </section>
+
+        <p id="dashboardMessage" class="dashboard-message"></p>
+
+        <footer class="dashboard-footer">
+          © 2026 FitFusion. Your fitness journey, your progress.
+        </footer>
+      </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="dashboard.js"></script>
+  </body>
+</html>
